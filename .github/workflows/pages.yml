@@ -1,25 +1,65 @@
-name: Deploy GitHub Pages
+name: Deploy DIS ONLINE
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
+
 concurrency:
-  group: pages
+  group: deploy-dis-online
   cancel-in-progress: true
+
 jobs:
-  deploy:
+  # Always publishes a gh-pages branch the Pages UI can serve.
+  publish-branch:
+    name: Publish gh-pages branch
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build static site folder
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          printf '%s\n' 'DIS ONLINE — Doorbell International School' > _site/README.md
+          touch _site/.nojekyll
+
+      - name: Deploy to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./_site
+          force_orphan: true
+          user_name: github-actions[bot]
+          user_email: github-actions[bot]@users.noreply.github.com
+
+  # Official GitHub Actions Pages (works after Settings → Pages → Source = GitHub Actions).
+  github-pages:
+    name: GitHub Pages (Actions)
+    runs-on: ubuntu-latest
+    needs: publish-branch
+    continue-on-error: true
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: .
-      - id: deployment
+
+      - name: Deploy Pages
+        id: deployment
         uses: actions/deploy-pages@v4

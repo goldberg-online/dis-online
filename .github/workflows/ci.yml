@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check-site:
+    name: Check test site files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require landing page
+        run: |
+          test -f index.html
+          grep -q "DIS ONLINE" index.html
+          grep -q "Christ is our light" index.html
+          echo "Landing page OK"
